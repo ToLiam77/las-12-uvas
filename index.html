@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Las 12 Uvas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#070d2b linear-gradient(#050a22,#162a66 70%,#4a2a52);color:#fff8e8;font-family:system-ui,sans-serif;text-align:center;overflow-x:hidden}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:1100px;margin:0 auto;padding:2vh 16px}
+h1,#count,#msg{font-family:'DM Serif Display',Georgia,serif;font-weight:400}
+h1{font-size:28px;color:#f2c14e}
+.tower{width:150px;margin:1vh auto 0}
+.pole{position:relative;height:44px;width:4px;margin:0 auto;background:#c9c3b4}
+#ball{position:absolute;left:-10px;top:0;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#b8821c);transition:top 7s linear}
+#ball.down{top:22px}
+.top{background:#eee6d4;border-radius:75px 75px 0 0;padding:10px 0}
+.face{position:relative;width:96px;height:96px;margin:0 auto;border-radius:50%;background:#fffdf4;border:6px solid #23232b;box-shadow:0 0 34px #ffe9a8}
+.face i{position:absolute;left:41px;bottom:42px;width:3px;background:#111;transform-origin:50% 100%}
+#h{height:24px}#m{height:36px}#s{height:38px;background:#b5301f!important;width:2px!important}
+.base{height:22px;background:#9a3b2c;border-top:5px solid #eee6d4;margin:0 -45px}
+#count{font-size:13vw;line-height:1.15;font-variant-numeric:tabular-nums;text-shadow:0 0 30px rgba(242,193,78,.5)}
+@media(min-width:800px){#count{font-size:110px}h1{font-size:40px}}
+#msg{font-size:26px;min-height:64px;color:#f2c14e}
+#grapes{display:flex;flex-wrap:wrap;justify-content:center;max-width:780px;margin:1vh auto}
+.g{width:48px;height:56px;margin:5px 7px;border-radius:50%;background:radial-gradient(circle at 33% 28%,#f4ffc4,#a9c94a 45%,#557a1f);color:#233400;font-weight:700;line-height:56px;transition:transform .7s,opacity .7s}
+.g.now{box-shadow:0 0 0 5px #f2c14e,0 0 30px #f2c14e;transform:scale(1.3)}
+.g.gone{opacity:.14;transform:translateY(-14px) scale(.6)}
+button{font:inherit;margin:5px;padding:10px 18px;border-radius:30px;border:1px solid #f2c14e;background:transparent;color:inherit;cursor:pointer}
+button:focus{outline:3px solid #fff}
+#start{display:block;margin:8px auto;background:#b5301f;font-size:24px;font-weight:700;padding:14px 56px}
+p{margin:8px auto;max-width:620px;font-size:14px;line-height:1.5;opacity:.85}
+.party #msg{font-size:9vw;animation:pop 1s infinite alternate}
+.party #count,.party .tower{display:none}
+@keyframes pop{to{transform:scale(1.06)}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<main>
+<h1>Las 12 Uvas</h1>
+<div class="tower"><div class="pole"><div id="ball"></div></div><div class="top"><div class="face"><i id="h"></i><i id="m"></i><i id="s"></i></div></div><div class="base"></div></div>
+<div id="count" role="timer">--:--:--</div>
+<div id="msg" aria-live="assertive"></div>
+<div id="grapes"></div>
+<button id="start"></button>
+<button id="test"></button><button id="full"></button><button id="lang"></button><button id="mode"></button>
+<p id="status"></p><p id="help"></p>
+</main>
+<script>
+var L={es:{start:'EMPEZAR',ready:'✓ Sonido listo',test:'Ensayo',stop:'Salir del ensayo',full:'Pantalla completa',lang:'English',
+m0:'Terminar a medianoche: NO (tradicional)',m1:'Terminar a medianoche: SÍ',
+wait:'Pulsa EMPEZAR y deja esta pantalla abierta',armed:'Todo listo. Ten tus 12 uvas a mano.',ball:'Baja la bola. ¡Aún no comas!',
+q:'Cuartos {n} de 4. ¡Todavía NO son las uvas!',pause:'Atentos… ahora vienen las campanadas',bell:'Campanada {n}: ¡come una uva!',party:'¡Feliz Año Nuevo!',
+sync:'Hora sincronizada por internet',nosync:'Sin hora de internet: se usa el reloj de este dispositivo',tap:'Toca la pantalla para activar el sonido',
+help:'En España se come una uva con cada una de las 12 campanadas, para tener suerte los 12 meses. Antes baja la bola y suenan los cuartos (cuatro toques dobles): con esos no se come. Sube el volumen, desactiva el modo silencio y no bloquees la pantalla.'},
+en:{start:'START',ready:'✓ Sound ready',test:'Rehearsal',stop:'Leave rehearsal',full:'Full screen',lang:'Español',
+m0:'End at midnight: OFF (traditional)',m1:'End at midnight: ON',
+wait:'Press START and keep this screen open',armed:'All set. Have your 12 grapes ready.',ball:'The ball is dropping. Don’t eat yet!',
+q:'Quarter chime {n} of 4. NOT a grape yet!',pause:'Get ready… the twelve bells are next',bell:'Bell {n}: eat a grape!',party:'¡Feliz Año Nuevo!',
+sync:'Time synced over the internet',nosync:'No internet time: using this device’s clock',tap:'Tap the screen to restore sound',
+help:'In Spain you eat one grape on each of the 12 midnight bells, for luck in each month of the year. First a ball drops and four double chimes (los cuartos) sound: don’t eat on those. Turn the volume up, turn silent mode off and don’t lock the screen.'}};
+function $(i){return document.getElementById(i)}
+var lang=/^es/i.test(navigator.language)?'es':'en',literal=false;
+try{lang=localStorage.getItem('uvas-lang')||lang;literal=localStorage.getItem('uvas-end')==='1'}catch(e){}
+
+/* Time: server epoch anchored to the monotonic clock */
+var base=null,rtt=1e9;
+function mono(){return window.performance&&performance.now?performance.now():Date.now()}
+function now(){return base===null?Date.now():base+mono()}
+function sync(){
+ var best=1e9;
+ [['https://www.cloudflare.com/cdn-cgi/trace',function(x){return 1000*/ts=([\d.]+)/.exec(x.responseText)[1]}],
+  ['https://1.1.1.1/cdn-cgi/trace',function(x){return 1000*/ts=([\d.]+)/.exec(x.responseText)[1]}],
+  ['https://timeapi.io/api/time/current/zone?timeZone=UTC',function(x){return Date.parse(JSON.parse(x.responseText).dateTime.slice(0,23)+'Z')}],
+  [location.href.split('#')[0],function(x){return Date.parse(x.getResponseHeader('Date'))+500},'HEAD',1500]
+ ].forEach(function(s){
+  if(s[2]&&!/^http/.test(s[0]))return;
+  var x=new XMLHttpRequest(),t0=mono();
+  x.open(s[2]||'GET',s[0]+(s[0].indexOf('?')<0?'?':'&')+'_='+Date.now());x.timeout=4000;
+  x.onload=function(){try{
+   var t1=mono(),cost=t1-t0+(s[3]||0),t=s[1](x);
+   if(x.status===200&&t>0&&cost<best){best=cost;rtt=t1-t0;base=t-(t0+t1)/2;reset()}
+  }catch(e){}};
+  x.send();
+ });
+}
+
+/* Target: the device's own time zone decides midnight */
+var rehearsal=null;
+function target(){
+ if(rehearsal)return rehearsal;
+ var t=now(),y=new Date(t).getFullYear(),shift=literal?-33000:0,a=new Date(y,0,1).getTime()+shift;
+ return t-a<3600000?a:new Date(y+1,0,1).getTime()+shift;
+}
+
+/* Audio: bells are synthesised up front, so nothing downloads at midnight */
+var ctx,buf={},queued={},armed=false;
+function tone(f,dur,vol){
+ var r=ctx.sampleRate,n=Math.floor(r*dur),b=ctx.createBuffer(1,n,r),d=b.getChannelData(0);
+ [[.5,.3,1],[1,1,1.6],[1.19,.5,2],[1.5,.3,2.5],[2,.4,3],[2.74,.2,4]].forEach(function(p){
+  for(var i=0;i<n;i++){var t=i/r;d[i]+=vol*.35*p[1]*Math.sin(6.2832*f*p[0]*t)*Math.exp(-t*p[2]*3/dur)*Math.min(1,t*300)}
+ });
+ return b;
+}
+/* seconds relative to the first campanada */
+var events=[],i;
+for(i=0;i<16;i++)events.push([-28+i*.5,'car'+i%4]);
+[-19,-15,-11,-7].forEach(function(t){events.push([t,'q1'],[t+.8,'q2'])});
+for(i=0;i<12;i++)events.push([i*3,'bell']);
+function arm(){
+ var A=window.AudioContext||window.webkitAudioContext;
+ if(!A){$('status').textContent='Web Audio ✗';return}
+ if(!ctx){
+  ctx=new A();
+  buf.bell=tone(330,2.9,1);buf.q1=tone(660,1.4,.8);buf.q2=tone(523,1.8,.8);
+  [1047,880,988,784].forEach(function(f,k){buf['car'+k]=tone(f,.8,.4)});
+ }
+ ctx.resume();
+ var s=ctx.createBufferSource();s.buffer=buf.q1;var g=ctx.createGain();g.gain.value=.3;s.connect(g);g.connect(ctx.destination);s.start(0);
+ armed=true;wake();text();
+}
+function reset(){
+ for(var k in queued){try{queued[k].stop()}catch(e){}}
+ queued={};
+}
+function schedule(){
+ if(!armed||ctx.state!=='running')return;
+ var T=target(),t=now();
+ events.forEach(function(e,k){
+  var wait=(T+e[0]*1000-t)/1000-(ctx.outputLatency||0);
+  if(queued[k]||wait>5||wait<-.3)return;
+  var s=ctx.createBufferSource();s.buffer=buf[e[1]];s.connect(ctx.destination);s.start(ctx.currentTime+Math.max(0,wait));queued[k]=s;
+ });
+}
+var lock;
+function wake(){if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){lock=l},function(){})}
+
+/* Screen */
+var grapes=[];
+for(i=1;i<=12;i++){var g=document.createElement('div');g.className='g';g.textContent=i;$('grapes').appendChild(g);grapes.push(g)}
+function pad(n){return(n<10?'0':'')+n}
+function draw(){
+ var T=target(),t=now(),s=(t-T)/1000,x=L[lang],d=new Date(t),msg,n;
+ if(rehearsal&&s>60){rehearsal=null;reset();text();return}
+ var left=Math.max(0,Math.ceil((literal?33:0)-s)),days=Math.floor(left/86400);
+ $('count').textContent=(days?days+'d ':'')+pad(Math.floor(left/3600)%24)+':'+pad(Math.floor(left/60)%60)+':'+pad(left%60);
+ $('h').style.transform='rotate('+(d.getHours()%12*30+d.getMinutes()/2)+'deg)';
+ $('m').style.transform='rotate('+d.getMinutes()*6+'deg)';
+ $('s').style.transform='rotate('+d.getSeconds()*6+'deg)';
+ $('ball').className=s>=-28&&s<60?'down':'';
+ n=s<0?0:Math.min(12,Math.floor(s/3)+1);
+ grapes.forEach(function(g,k){g.className='g'+(s<(literal?33:36)&&k===n-1?' now':k<n?' gone':'')});
+ if(s>=(literal?33:36))msg=x.party;
+ else if(s>=0)msg=x.bell.replace('{n}',n);
+ else if(s>=-5)msg=x.pause;
+ else if(s>=-19)msg=x.q.replace('{n}',Math.min(4,Math.floor((s+19)/4)+1));
+ else if(s>=-28)msg=x.ball;
+ else msg=armed?x.armed:x.wait;
+ if(armed&&ctx.state!=='running')msg=x.tap;
+ if($('msg').textContent!==msg)$('msg').textContent=msg;
+ document.body.className=s>=(literal?33:36)?'party':'';
+ $('status').textContent=(base===null?x.nosync:x.sync+' (±'+Math.round(rtt/2)+' ms)')+', '+((window.Intl&&Intl.DateTimeFormat().resolvedOptions().timeZone)||'');
+}
+function text(){
+ var x=L[lang];document.documentElement.lang=lang;
+ $('start').textContent=armed?x.ready:x.start;
+ $('test').textContent=rehearsal?x.stop:x.test;
+ $('full').textContent=x.full;$('lang').textContent=x.lang;$('help').textContent=x.help;
+ $('mode').textContent=literal?x.m1:x.m0;
+}
+function save(){try{localStorage.setItem('uvas-lang',lang);localStorage.setItem('uvas-end',literal?'1':'0')}catch(e){}}
+$('start').onclick=arm;
+$('test').onclick=function(){var on=!rehearsal;reset();if(on)arm();rehearsal=on?now()+31000:null;text()};
+$('lang').onclick=function(){lang=lang==='es'?'en':'es';save();text()};
+$('mode').onclick=function(){literal=!literal;reset();save();text()};
+$('full').onclick=function(){
+ var e=document.documentElement,on=document.fullscreenElement||document.webkitFullscreenElement;
+ var f=on?document.exitFullscreen||document.webkitExitFullscreen:e.requestFullscreen||e.webkitRequestFullscreen;
+ if(f)f.call(on?document:e);
+};
+document.addEventListener('click',function(){if(armed&&ctx.state!=='running')ctx.resume()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){sync();if(armed){ctx.resume();wake()}}});
+
+/* Fireworks and confetti */
+var c=$('fx'),p=c.getContext('2d'),bits=[],colors=['#f2c14e','#e8402c','#fff8e8','#a9c94a','#6fc3ff'],frame=0;
+function fx(){
+ c.width=window.innerWidth;c.height=window.innerHeight;
+ if(document.body.className==='party'){
+  var col=colors[frame%5],k;
+  if(frame++%14===0){var X=Math.random()*c.width,Y=Math.random()*c.height*.6;for(k=0;k<50;k++){var a=k*.1257,v=2+Math.random()*3;bits.push([X,Y,Math.cos(a)*v,Math.sin(a)*v,70,col,3])}}
+  bits.push([Math.random()*c.width,0,Math.random()-.5,3,250,colors[frame*3%5],8]);
+ }
+ bits=bits.filter(function(b){b[0]+=b[2];b[1]+=b[3];b[3]+=.03;p.fillStyle=b[5];p.fillRect(b[0],b[1],b[6],b[6]);return --b[4]>0});
+ setTimeout(fx,33);
+}
+text();sync();setInterval(sync,600000);
+setInterval(function(){schedule();draw()},100);fx();
+</script>
+</body>
+</html>
